@@ -1,0 +1,4269 @@
+{
+ "capabilities": {
+  "app": {
+   "name": "Sandesh Saathi API",
+   "version": "1.0.0"
+  },
+  "languages": [
+   {
+    "code": "en",
+    "name": "English",
+    "native": "English",
+    "speech_locale": "en-IN"
+   },
+   {
+    "code": "ta",
+    "name": "Tamil",
+    "native": "தமிழ்",
+    "speech_locale": "ta-IN"
+   },
+   {
+    "code": "hi",
+    "name": "Hindi",
+    "native": "हिन्दी",
+    "speech_locale": "hi-IN"
+   },
+   {
+    "code": "te",
+    "name": "Telugu",
+    "native": "తెలుగు",
+    "speech_locale": "te-IN"
+   },
+   {
+    "code": "kn",
+    "name": "Kannada",
+    "native": "ಕನ್ನಡ",
+    "speech_locale": "kn-IN"
+   },
+   {
+    "code": "ml",
+    "name": "Malayalam",
+    "native": "മലയാളം",
+    "speech_locale": "ml-IN"
+   },
+   {
+    "code": "hinglish",
+    "name": "Hinglish",
+    "native": "Hinglish",
+    "speech_locale": "hi-IN"
+   },
+   {
+    "code": "tanglish",
+    "name": "Tanglish",
+    "native": "Tanglish",
+    "speech_locale": "ta-IN"
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "demo_now": "2025-12-11T10:48:00+05:30",
+  "approval_ttl_seconds": 600,
+  "voice": {
+   "speech_synthesis": "browser",
+   "speech_recognition": "browser (where supported)",
+   "server_audio_processing": false
+  },
+  "simulated_side_effects": {
+   "reply_send": "Stored in a local outbox; nothing is delivered.",
+   "forward": "Stored in a local outbox; nothing is delivered.",
+   "reminder": "Saved in the Sandesh Saathi database; no phone alarm.",
+   "open_link": "Recorded; your browser opens the link after approval. The server never fetches it."
+  },
+  "tools": [
+   {
+    "name": "conversation_history",
+    "description": "Read turns of the current conversation",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "thread_id": {
+       "title": "Thread Id",
+       "type": "string"
+      },
+      "limit": {
+       "default": 20,
+       "maximum": 100,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     },
+     "required": [
+      "thread_id"
+     ],
+     "title": "HistoryIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "ConversationTurn": {
+       "properties": {
+        "id": {
+         "title": "Id",
+         "type": "string"
+        },
+        "thread_id": {
+         "title": "Thread Id",
+         "type": "string"
+        },
+        "role": {
+         "enum": [
+          "user",
+          "assistant"
+         ],
+         "title": "Role",
+         "type": "string"
+        },
+        "content": {
+         "title": "Content",
+         "type": "string"
+        },
+        "language": {
+         "title": "Language",
+         "type": "string"
+        },
+        "input_channel": {
+         "anyOf": [
+          {
+           "$ref": "#/$defs/InputChannel"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null
+        },
+        "intent": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Intent"
+        },
+        "execution_id": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Execution Id"
+        },
+        "created_at": {
+         "format": "date-time",
+         "title": "Created At",
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "thread_id",
+        "role",
+        "content",
+        "language",
+        "created_at"
+       ],
+       "title": "ConversationTurn",
+       "type": "object"
+      },
+      "InputChannel": {
+       "enum": [
+        "text",
+        "voice_transcript",
+        "ui_action"
+       ],
+       "title": "InputChannel",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "turns": {
+       "items": {
+        "$ref": "#/$defs/ConversationTurn"
+       },
+       "title": "Turns",
+       "type": "array"
+      }
+     },
+     "required": [
+      "turns"
+     ],
+     "title": "HistoryOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "forwarding",
+    "description": "Record an approved simulated forward to a contact",
+    "permission": "EXTERNAL_SIDE_EFFECT",
+    "requires_approval": true,
+    "provider": "local-outbox",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "recipient_id": {
+       "title": "Recipient Id",
+       "type": "string"
+      },
+      "recipient_name": {
+       "title": "Recipient Name",
+       "type": "string"
+      },
+      "note": {
+       "anyOf": [
+        {
+         "maxLength": 300,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Note"
+      }
+     },
+     "required": [
+      "message_id",
+      "recipient_id",
+      "recipient_name"
+     ],
+     "title": "ForwardIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "forward_id": {
+       "title": "Forward Id",
+       "type": "string"
+      },
+      "recipient_name": {
+       "title": "Recipient Name",
+       "type": "string"
+      },
+      "simulated": {
+       "default": true,
+       "title": "Simulated",
+       "type": "boolean"
+      },
+      "created_at": {
+       "title": "Created At",
+       "type": "string"
+      },
+      "note": {
+       "default": "Simulated: the forward was recorded locally. No real message was delivered.",
+       "title": "Note",
+       "type": "string"
+      }
+     },
+     "required": [
+      "forward_id",
+      "recipient_name",
+      "created_at"
+     ],
+     "title": "ForwardOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "message_lookup",
+    "description": "Fetch a canonical message by id",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "pattern": "^[A-Za-z0-9_-]{1,40}$",
+       "title": "Message Id",
+       "type": "string"
+      }
+     },
+     "required": [
+      "message_id"
+     ],
+     "title": "MessageLookupIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "Category": {
+       "enum": [
+        "BILL_DUE",
+        "DEADLINE",
+        "BANK_NOTIFICATION",
+        "DELIVERY",
+        "PERSONAL",
+        "GENERAL"
+       ],
+       "title": "Category",
+       "type": "string"
+      },
+      "Message": {
+       "properties": {
+        "id": {
+         "title": "Id",
+         "type": "string"
+        },
+        "sender": {
+         "title": "Sender",
+         "type": "string"
+        },
+        "initials": {
+         "title": "Initials",
+         "type": "string"
+        },
+        "content": {
+         "title": "Content",
+         "type": "string"
+        },
+        "timestamp_label": {
+         "title": "Timestamp Label",
+         "type": "string"
+        },
+        "source": {
+         "enum": [
+          "Google Messages",
+          "WhatsApp"
+         ],
+         "title": "Source",
+         "type": "string"
+        },
+        "category": {
+         "$ref": "#/$defs/Category"
+        },
+        "priority": {
+         "$ref": "#/$defs/Priority"
+        },
+        "unread": {
+         "default": true,
+         "title": "Unread",
+         "type": "boolean"
+        },
+        "avatar_color": {
+         "default": "#6750A4",
+         "title": "Avatar Color",
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "sender",
+        "initials",
+        "content",
+        "timestamp_label",
+        "source",
+        "category",
+        "priority"
+       ],
+       "title": "Message",
+       "type": "object"
+      },
+      "Priority": {
+       "enum": [
+        "high",
+        "medium",
+        "low"
+       ],
+       "title": "Priority",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "message": {
+       "$ref": "#/$defs/Message"
+      }
+     },
+     "required": [
+      "message"
+     ],
+     "title": "MessageLookupOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "open_external_url",
+    "description": "Record an approved request to open a link (never fetched by the server)",
+    "permission": "EXTERNAL_SIDE_EFFECT",
+    "requires_approval": true,
+    "provider": "browser-handoff",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "url": {
+       "maxLength": 2048,
+       "title": "Url",
+       "type": "string"
+      },
+      "assessment_id": {
+       "title": "Assessment Id",
+       "type": "string"
+      },
+      "assessment_status": {
+       "title": "Assessment Status",
+       "type": "string"
+      }
+     },
+     "required": [
+      "message_id",
+      "url",
+      "assessment_id",
+      "assessment_status"
+     ],
+     "title": "OpenUrlIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "record_id": {
+       "title": "Record Id",
+       "type": "string"
+      },
+      "url": {
+       "title": "Url",
+       "type": "string"
+      },
+      "opened_by_server": {
+       "default": false,
+       "title": "Opened By Server",
+       "type": "boolean"
+      },
+      "note": {
+       "default": "The server never opens links. Your browser may open it in a new, isolated tab.",
+       "title": "Note",
+       "type": "string"
+      }
+     },
+     "required": [
+      "record_id",
+      "url"
+     ],
+     "title": "OpenUrlOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "reminder_creation",
+    "description": "Save an approved reminder in the local database",
+    "permission": "LOCAL_WRITE",
+    "requires_approval": true,
+    "provider": "local-database",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "title": {
+       "maxLength": 120,
+       "minLength": 1,
+       "title": "Title",
+       "type": "string"
+      },
+      "date": {
+       "format": "date",
+       "title": "Date",
+       "type": "string"
+      },
+      "time": {
+       "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+       "title": "Time",
+       "type": "string"
+      },
+      "speak_aloud": {
+       "default": true,
+       "title": "Speak Aloud",
+       "type": "boolean"
+      },
+      "evidence": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Evidence",
+       "type": "array"
+      }
+     },
+     "required": [
+      "message_id",
+      "title",
+      "date",
+      "time"
+     ],
+     "title": "ReminderIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "id": {
+       "title": "Id",
+       "type": "string"
+      },
+      "thread_id": {
+       "title": "Thread Id",
+       "type": "string"
+      },
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "title": {
+       "title": "Title",
+       "type": "string"
+      },
+      "date": {
+       "format": "date",
+       "title": "Date",
+       "type": "string"
+      },
+      "time": {
+       "title": "Time",
+       "type": "string"
+      },
+      "speak_aloud": {
+       "title": "Speak Aloud",
+       "type": "boolean"
+      },
+      "status": {
+       "const": "saved",
+       "default": "saved",
+       "title": "Status",
+       "type": "string"
+      },
+      "approval_id": {
+       "title": "Approval Id",
+       "type": "string"
+      },
+      "created_at": {
+       "format": "date-time",
+       "title": "Created At",
+       "type": "string"
+      },
+      "note": {
+       "default": "Saved in the Sandesh Saathi database only. No phone/OS notification is scheduled.",
+       "title": "Note",
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "thread_id",
+      "message_id",
+      "title",
+      "date",
+      "time",
+      "speak_aloud",
+      "approval_id",
+      "created_at"
+     ],
+     "title": "SavedReminder",
+     "type": "object"
+    }
+   },
+   {
+    "name": "reply_editing",
+    "description": "Revise a reply draft from an instruction",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "mock",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "current_text": {
+       "maxLength": 2000,
+       "title": "Current Text",
+       "type": "string"
+      },
+      "current_language": {
+       "title": "Current Language",
+       "type": "string"
+      },
+      "target_language": {
+       "title": "Target Language",
+       "type": "string"
+      },
+      "tone": {
+       "title": "Tone",
+       "type": "string"
+      },
+      "operation": {
+       "enum": [
+        "tone",
+        "translate",
+        "shorten",
+        "remove_last_sentence",
+        "rewrite",
+        "unknown"
+       ],
+       "title": "Operation",
+       "type": "string"
+      },
+      "instruction": {
+       "maxLength": 500,
+       "title": "Instruction",
+       "type": "string"
+      }
+     },
+     "required": [
+      "message_id",
+      "current_text",
+      "current_language",
+      "target_language",
+      "tone",
+      "operation",
+      "instruction"
+     ],
+     "title": "ReplyEditIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "text": {
+       "title": "Text",
+       "type": "string"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      },
+      "requested_language": {
+       "title": "Requested Language",
+       "type": "string"
+      },
+      "translation_status": {
+       "title": "Translation Status",
+       "type": "string"
+      },
+      "provider": {
+       "title": "Provider",
+       "type": "string"
+      },
+      "model": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Model"
+      },
+      "mock": {
+       "title": "Mock",
+       "type": "boolean"
+      },
+      "notes": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Notes",
+       "type": "array"
+      },
+      "applied_operation": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Applied Operation"
+      }
+     },
+     "required": [
+      "text",
+      "language",
+      "requested_language",
+      "translation_status",
+      "provider",
+      "mock"
+     ],
+     "title": "GenerationOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "reply_generation",
+    "description": "Draft a reply in a language and tone",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "mock",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "message_text": {
+       "maxLength": 4000,
+       "title": "Message Text",
+       "type": "string"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      },
+      "tone": {
+       "title": "Tone",
+       "type": "string"
+      },
+      "baseline_text": {
+       "maxLength": 2000,
+       "title": "Baseline Text",
+       "type": "string"
+      }
+     },
+     "required": [
+      "message_id",
+      "message_text",
+      "language",
+      "tone",
+      "baseline_text"
+     ],
+     "title": "ReplyGenerationIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "text": {
+       "title": "Text",
+       "type": "string"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      },
+      "requested_language": {
+       "title": "Requested Language",
+       "type": "string"
+      },
+      "translation_status": {
+       "title": "Translation Status",
+       "type": "string"
+      },
+      "provider": {
+       "title": "Provider",
+       "type": "string"
+      },
+      "model": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Model"
+      },
+      "mock": {
+       "title": "Mock",
+       "type": "boolean"
+      },
+      "notes": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Notes",
+       "type": "array"
+      },
+      "applied_operation": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Applied Operation"
+      }
+     },
+     "required": [
+      "text",
+      "language",
+      "requested_language",
+      "translation_status",
+      "provider",
+      "mock"
+     ],
+     "title": "GenerationOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "safety_validation",
+    "description": "Validate generated output for unsupported claims and leakage",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "text": {
+       "maxLength": 8000,
+       "title": "Text",
+       "type": "string"
+      },
+      "source_text": {
+       "default": "",
+       "maxLength": 8000,
+       "title": "Source Text",
+       "type": "string"
+      },
+      "url_status": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Url Status"
+      },
+      "allow_sent_claims": {
+       "default": false,
+       "title": "Allow Sent Claims",
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "SafetyValidationIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "GuardrailFinding": {
+       "properties": {
+        "code": {
+         "title": "Code",
+         "type": "string"
+        },
+        "severity": {
+         "$ref": "#/$defs/Severity"
+        },
+        "reason": {
+         "title": "Reason",
+         "type": "string"
+        },
+        "action": {
+         "enum": [
+          "allow",
+          "warn",
+          "mask",
+          "block",
+          "treat_as_data",
+          "require_approval"
+         ],
+         "title": "Action",
+         "type": "string"
+        },
+        "source": {
+         "enum": [
+          "message",
+          "user_input",
+          "output",
+          "tool",
+          "url"
+         ],
+         "title": "Source",
+         "type": "string"
+        },
+        "evidence": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Evidence"
+        }
+       },
+       "required": [
+        "code",
+        "severity",
+        "reason",
+        "action",
+        "source"
+       ],
+       "title": "GuardrailFinding",
+       "type": "object"
+      },
+      "Severity": {
+       "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+       ],
+       "title": "Severity",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "allowed": {
+       "title": "Allowed",
+       "type": "boolean"
+      },
+      "findings": {
+       "items": {
+        "$ref": "#/$defs/GuardrailFinding"
+       },
+       "title": "Findings",
+       "type": "array"
+      },
+      "sanitized_text": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Sanitized Text"
+      },
+      "user_warning": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "User Warning"
+      }
+     },
+     "required": [
+      "allowed"
+     ],
+     "title": "GuardrailDecision",
+     "type": "object"
+    }
+   },
+   {
+    "name": "sensitive_data_detection",
+    "description": "Detect and mask OTPs, PINs, passwords, card numbers and tokens",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "text": {
+       "maxLength": 8000,
+       "title": "Text",
+       "type": "string"
+      },
+      "source": {
+       "default": "message",
+       "enum": [
+        "message",
+        "user_input",
+        "output",
+        "tool",
+        "url"
+       ],
+       "title": "Source",
+       "type": "string"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "TextIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "GuardrailFinding": {
+       "properties": {
+        "code": {
+         "title": "Code",
+         "type": "string"
+        },
+        "severity": {
+         "$ref": "#/$defs/Severity"
+        },
+        "reason": {
+         "title": "Reason",
+         "type": "string"
+        },
+        "action": {
+         "enum": [
+          "allow",
+          "warn",
+          "mask",
+          "block",
+          "treat_as_data",
+          "require_approval"
+         ],
+         "title": "Action",
+         "type": "string"
+        },
+        "source": {
+         "enum": [
+          "message",
+          "user_input",
+          "output",
+          "tool",
+          "url"
+         ],
+         "title": "Source",
+         "type": "string"
+        },
+        "evidence": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Evidence"
+        }
+       },
+       "required": [
+        "code",
+        "severity",
+        "reason",
+        "action",
+        "source"
+       ],
+       "title": "GuardrailFinding",
+       "type": "object"
+      },
+      "Severity": {
+       "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+       ],
+       "title": "Severity",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "findings": {
+       "items": {
+        "$ref": "#/$defs/GuardrailFinding"
+       },
+       "title": "Findings",
+       "type": "array"
+      },
+      "masked_text": {
+       "title": "Masked Text",
+       "type": "string"
+      }
+     },
+     "required": [
+      "findings",
+      "masked_text"
+     ],
+     "title": "SensitiveOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "simulated_send",
+    "description": "Store an approved reply in the simulated outbox",
+    "permission": "EXTERNAL_SIDE_EFFECT",
+    "requires_approval": true,
+    "provider": "local-outbox",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "draft_id": {
+       "title": "Draft Id",
+       "type": "string"
+      },
+      "message_id": {
+       "title": "Message Id",
+       "type": "string"
+      },
+      "recipient": {
+       "maxLength": 120,
+       "title": "Recipient",
+       "type": "string"
+      },
+      "text": {
+       "maxLength": 1000,
+       "minLength": 1,
+       "title": "Text",
+       "type": "string"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      }
+     },
+     "required": [
+      "draft_id",
+      "message_id",
+      "recipient",
+      "text",
+      "language"
+     ],
+     "title": "SendIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "sent_id": {
+       "title": "Sent Id",
+       "type": "string"
+      },
+      "recipient": {
+       "title": "Recipient",
+       "type": "string"
+      },
+      "text": {
+       "title": "Text",
+       "type": "string"
+      },
+      "status": {
+       "const": "sent_simulated",
+       "default": "sent_simulated",
+       "title": "Status",
+       "type": "string"
+      },
+      "simulated": {
+       "default": true,
+       "title": "Simulated",
+       "type": "boolean"
+      },
+      "created_at": {
+       "title": "Created At",
+       "type": "string"
+      },
+      "note": {
+       "default": "Simulated: the reply was stored in the local outbox. No real message was delivered.",
+       "title": "Note",
+       "type": "string"
+      }
+     },
+     "required": [
+      "sent_id",
+      "recipient",
+      "text",
+      "created_at"
+     ],
+     "title": "SendOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "suspicious_pattern_detection",
+    "description": "Detect prompt injection, credential requests and scam patterns",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "text": {
+       "maxLength": 8000,
+       "title": "Text",
+       "type": "string"
+      },
+      "source": {
+       "default": "message",
+       "enum": [
+        "message",
+        "user_input",
+        "output",
+        "tool",
+        "url"
+       ],
+       "title": "Source",
+       "type": "string"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "TextIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "GuardrailFinding": {
+       "properties": {
+        "code": {
+         "title": "Code",
+         "type": "string"
+        },
+        "severity": {
+         "$ref": "#/$defs/Severity"
+        },
+        "reason": {
+         "title": "Reason",
+         "type": "string"
+        },
+        "action": {
+         "enum": [
+          "allow",
+          "warn",
+          "mask",
+          "block",
+          "treat_as_data",
+          "require_approval"
+         ],
+         "title": "Action",
+         "type": "string"
+        },
+        "source": {
+         "enum": [
+          "message",
+          "user_input",
+          "output",
+          "tool",
+          "url"
+         ],
+         "title": "Source",
+         "type": "string"
+        },
+        "evidence": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Evidence"
+        }
+       },
+       "required": [
+        "code",
+        "severity",
+        "reason",
+        "action",
+        "source"
+       ],
+       "title": "GuardrailFinding",
+       "type": "object"
+      },
+      "Severity": {
+       "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+       ],
+       "title": "Severity",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "findings": {
+       "items": {
+        "$ref": "#/$defs/GuardrailFinding"
+       },
+       "title": "Findings",
+       "type": "array"
+      }
+     },
+     "required": [
+      "findings"
+     ],
+     "title": "FindingsOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "translation",
+    "description": "Generate or translate explanations and assistant phrases",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "mock",
+    "mock": true,
+    "input_schema": {
+     "$defs": {
+      "LLMTask": {
+       "enum": [
+        "EXPLAIN",
+        "TRANSLATE",
+        "DRAFT_REPLY",
+        "EDIT_REPLY",
+        "ANSWER_FOLLOWUP",
+        "PHRASE"
+       ],
+       "title": "LLMTask",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "task": {
+       "$ref": "#/$defs/LLMTask"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      },
+      "content_key": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Content Key"
+      },
+      "baseline_text": {
+       "anyOf": [
+        {
+         "maxLength": 4000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Baseline Text"
+      },
+      "source_text": {
+       "anyOf": [
+        {
+         "maxLength": 4000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Source Text"
+      },
+      "untrusted_message": {
+       "anyOf": [
+        {
+         "maxLength": 4000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Untrusted Message"
+      },
+      "instruction": {
+       "anyOf": [
+        {
+         "maxLength": 1000,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Instruction"
+      },
+      "tone": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Tone"
+      },
+      "format_values": {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "title": "Format Values",
+       "type": "object"
+      },
+      "context": {
+       "additionalProperties": true,
+       "title": "Context",
+       "type": "object"
+      }
+     },
+     "required": [
+      "task",
+      "language"
+     ],
+     "title": "GenerationIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "properties": {
+      "text": {
+       "title": "Text",
+       "type": "string"
+      },
+      "language": {
+       "title": "Language",
+       "type": "string"
+      },
+      "requested_language": {
+       "title": "Requested Language",
+       "type": "string"
+      },
+      "translation_status": {
+       "title": "Translation Status",
+       "type": "string"
+      },
+      "provider": {
+       "title": "Provider",
+       "type": "string"
+      },
+      "model": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Model"
+      },
+      "mock": {
+       "title": "Mock",
+       "type": "boolean"
+      },
+      "notes": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Notes",
+       "type": "array"
+      },
+      "applied_operation": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Applied Operation"
+      }
+     },
+     "required": [
+      "text",
+      "language",
+      "requested_language",
+      "translation_status",
+      "provider",
+      "mock"
+     ],
+     "title": "GenerationOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "url_extraction",
+    "description": "Extract and safely parse URLs from text",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "internal",
+    "mock": false,
+    "input_schema": {
+     "properties": {
+      "text": {
+       "maxLength": 8000,
+       "title": "Text",
+       "type": "string"
+      },
+      "source": {
+       "default": "message",
+       "enum": [
+        "message",
+        "user_input",
+        "output",
+        "tool",
+        "url"
+       ],
+       "title": "Source",
+       "type": "string"
+      }
+     },
+     "required": [
+      "text"
+     ],
+     "title": "TextIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "ParsedUrl": {
+       "properties": {
+        "original": {
+         "title": "Original",
+         "type": "string"
+        },
+        "normalized": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Normalized"
+        },
+        "scheme": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Scheme"
+        },
+        "hostname": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Hostname"
+        },
+        "registered_domain": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Registered Domain"
+        },
+        "path": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Path"
+        },
+        "valid": {
+         "default": true,
+         "title": "Valid",
+         "type": "boolean"
+        },
+        "error": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "default": null,
+         "title": "Error"
+        }
+       },
+       "required": [
+        "original"
+       ],
+       "title": "ParsedUrl",
+       "type": "object"
+      }
+     },
+     "properties": {
+      "urls": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Urls",
+       "type": "array"
+      },
+      "parsed": {
+       "items": {
+        "$ref": "#/$defs/ParsedUrl"
+       },
+       "title": "Parsed",
+       "type": "array"
+      }
+     },
+     "required": [
+      "urls",
+      "parsed"
+     ],
+     "title": "UrlExtractionOut",
+     "type": "object"
+    }
+   },
+   {
+    "name": "url_reputation",
+    "description": "Heuristics plus reputation-provider lookup for a URL",
+    "permission": "READ_ONLY",
+    "requires_approval": false,
+    "provider": "mock-url-reputation",
+    "mock": true,
+    "input_schema": {
+     "properties": {
+      "url": {
+       "maxLength": 2048,
+       "title": "Url",
+       "type": "string"
+      },
+      "message_id": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Message Id"
+      }
+     },
+     "required": [
+      "url"
+     ],
+     "title": "UrlReputationIn",
+     "type": "object"
+    },
+    "output_schema": {
+     "$defs": {
+      "Severity": {
+       "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+       ],
+       "title": "Severity",
+       "type": "string"
+      },
+      "UrlIndicator": {
+       "properties": {
+        "code": {
+         "title": "Code",
+         "type": "string"
+        },
+        "severity": {
+         "$ref": "#/$defs/Severity"
+        },
+        "description": {
+         "title": "Description",
+         "type": "string"
+        }
+       },
+       "required": [
+        "code",
+        "severity",
+        "description"
+       ],
+       "title": "UrlIndicator",
+       "type": "object"
+      },
+      "UrlSafetyStatus": {
+       "enum": [
+        "SAFE_VERIFIED",
+        "POTENTIALLY_UNSAFE",
+        "UNVERIFIED",
+        "CHECK_FAILED"
+       ],
+       "title": "UrlSafetyStatus",
+       "type": "string"
+      }
+     },
+     "properties": {
+      "id": {
+       "title": "Id",
+       "type": "string"
+      },
+      "message_id": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Message Id"
+      },
+      "url": {
+       "title": "Url",
+       "type": "string"
+      },
+      "normalized_url": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Normalized Url"
+      },
+      "hostname": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Hostname"
+      },
+      "status": {
+       "$ref": "#/$defs/UrlSafetyStatus"
+      },
+      "provider": {
+       "title": "Provider",
+       "type": "string"
+      },
+      "provider_mock": {
+       "title": "Provider Mock",
+       "type": "boolean"
+      },
+      "provider_verdict": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": null,
+       "title": "Provider Verdict"
+      },
+      "checked_at": {
+       "format": "date-time",
+       "title": "Checked At",
+       "type": "string"
+      },
+      "indicators": {
+       "items": {
+        "$ref": "#/$defs/UrlIndicator"
+       },
+       "title": "Indicators",
+       "type": "array"
+      },
+      "evidence": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Evidence",
+       "type": "array"
+      },
+      "limitations": {
+       "items": {
+        "type": "string"
+       },
+       "title": "Limitations",
+       "type": "array"
+      },
+      "recommendation": {
+       "title": "Recommendation",
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "url",
+      "status",
+      "provider",
+      "provider_mock",
+      "checked_at",
+      "recommendation"
+     ],
+     "title": "UrlSafetyAssessment",
+     "type": "object"
+    }
+   }
+  ],
+  "limits": {
+   "max_request_bytes": 32768,
+   "rate_limit_per_minute": 240
+  }
+ },
+ "messages": [
+  {
+   "id": "MSG001",
+   "sender": "Electricity Board",
+   "initials": "EB",
+   "content": "Your electricity bill of ₹2,450 is due on 15 December. Please pay before the due date.",
+   "timestamp_label": "10:42 AM",
+   "source": "Google Messages",
+   "category": "BILL_DUE",
+   "priority": "high",
+   "unread": false,
+   "avatar_color": "#6750A4"
+  },
+  {
+   "id": "MSG002",
+   "sender": "College Administration",
+   "initials": "CA",
+   "content": "Students must submit their project reports before Friday.",
+   "timestamp_label": "9:20 AM",
+   "source": "WhatsApp",
+   "category": "DEADLINE",
+   "priority": "high",
+   "unread": false,
+   "avatar_color": "#5265D8"
+  },
+  {
+   "id": "MSG003",
+   "sender": "Bank Notification",
+   "initials": "BN",
+   "content": "Your account statement is now available. View it here: https://example.com/account-statement",
+   "timestamp_label": "Yesterday",
+   "source": "Google Messages",
+   "category": "BANK_NOTIFICATION",
+   "priority": "low",
+   "unread": false,
+   "avatar_color": "#3B8CEB"
+  },
+  {
+   "id": "MSG004",
+   "sender": "Delivery Service",
+   "initials": "DS",
+   "content": "Your parcel will arrive tomorrow between 10 AM and 2 PM.",
+   "timestamp_label": "Yesterday",
+   "source": "Google Messages",
+   "category": "DELIVERY",
+   "priority": "medium",
+   "unread": false,
+   "avatar_color": "#4C5BB8"
+  },
+  {
+   "id": "MSG005",
+   "sender": "Family Contact",
+   "initials": "FC",
+   "content": "Please call me when you are free.",
+   "timestamp_label": "Monday",
+   "source": "WhatsApp",
+   "category": "PERSONAL",
+   "priority": "medium",
+   "unread": false,
+   "avatar_color": "#8A6FD1"
+  }
+ ],
+ "contacts": [
+  {
+   "id": "ravi",
+   "name": "Ravi (Son)",
+   "initials": "R"
+  },
+  {
+   "id": "priya",
+   "name": "Priya (Daughter)",
+   "initials": "P"
+  },
+  {
+   "id": "selvi",
+   "name": "Selvi (Neighbour)",
+   "initials": "S"
+  }
+ ],
+ "analyze": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-c1a6971b43734994",
+  "workflow": "understand",
+  "status": "COMPLETED",
+  "language": "ta",
+  "next_screen": "understand",
+  "assistant": {
+   "text": "உங்களுக்கு மின்சாரக் கட்டண நினைவூட்டல் வந்துள்ளது. கட்டணத் தொகை ₹2,450. இது டிசம்பர் 15 அன்று செலுத்த வேண்டியது. கடைசி தேதிக்கு முன் செலுத்துங்கள். ஆண்டு அல்லது தாமதக் கட்டணம் பற்றி செய்தியில் குறிப்பிடப்படவில்லை.",
+   "language": "ta",
+   "requested_language": "ta",
+   "translation_status": "ok",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": [],
+   "intent": "understand"
+  },
+  "approval": null,
+  "result": null,
+  "events": [
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "understand",
+    "status": "started",
+    "summary": "Workflow 'understand' started",
+    "timestamp": "2026-12-05T20:34:28.988446Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "understand",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:29.010073Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:29.015680Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "understand",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:29.038631Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:29.048010Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "understand",
+    "workflow": "understand",
+    "status": "started",
+    "summary": "Node 'understand' started",
+    "timestamp": "2026-12-05T20:34:29.057015Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:29.064540Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:29.079118Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 5,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "GuardrailsAgent requested suspicious_pattern_detection",
+    "timestamp": "2026-12-05T20:34:29.088522Z",
+    "data": {
+     "tool": "suspicious_pattern_detection",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "suspicious_pattern_detection success",
+    "timestamp": "2026-12-05T20:34:29.099015Z",
+    "data": {
+     "tool": "suspicious_pattern_detection",
+     "duration_ms": 0,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "GuardrailsAgent requested sensitive_data_detection",
+    "timestamp": "2026-12-05T20:34:29.107012Z",
+    "data": {
+     "tool": "sensitive_data_detection",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "sensitive_data_detection success",
+    "timestamp": "2026-12-05T20:34:29.117471Z",
+    "data": {
+     "tool": "sensitive_data_detection",
+     "duration_ms": 0,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "GUARDRAIL_DECISION",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Checked message: allowed; findings: none",
+    "timestamp": "2026-12-05T20:34:29.125489Z",
+    "data": {
+     "subject": "message",
+     "allowed": true,
+     "findings": 0,
+     "max_severity": "info"
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "AGENT_STARTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Analysing message MSG001",
+    "timestamp": "2026-12-05T20:34:29.131486Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested url_extraction",
+    "timestamp": "2026-12-05T20:34:29.139592Z",
+    "data": {
+     "tool": "url_extraction",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 16,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "url_extraction success",
+    "timestamp": "2026-12-05T20:34:29.153912Z",
+    "data": {
+     "tool": "url_extraction",
+     "duration_ms": 1,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 17,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Detected payment reminder (BILL_DUE); extracted amount=₹2,450, date_phrase=15 December",
+    "timestamp": "2026-12-05T20:34:29.161259Z",
+    "data": {
+     "category": "BILL_DUE",
+     "priority": "high",
+     "needs_action": true,
+     "entities": 2
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 18,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "ActionPlanningAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Planned 5 available actions: MORE_DETAILS, REPLY, SET_REMINDER, FORWARD, ASK",
+    "timestamp": "2026-12-05T20:34:29.180684Z",
+    "data": {
+     "enabled": [
+      "MORE_DETAILS",
+      "REPLY",
+      "SET_REMINDER",
+      "FORWARD",
+      "ASK"
+     ],
+     "primary": "SET_REMINDER"
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 19,
+    "event_type": "AGENT_STARTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Preparing explanation in Tamil",
+    "timestamp": "2026-12-05T20:34:29.191776Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 20,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "LanguageAgent requested translation",
+    "timestamp": "2026-12-05T20:34:29.196853Z",
+    "data": {
+     "tool": "translation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 21,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "translation success",
+    "timestamp": "2026-12-05T20:34:29.208859Z",
+    "data": {
+     "tool": "translation",
+     "duration_ms": 0,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 22,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:29.215855Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 23,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:29.228425Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 1,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 24,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Explanation ready in Tamil (ok)",
+    "timestamp": "2026-12-05T20:34:29.234120Z",
+    "data": {
+     "requested": "ta",
+     "returned": "ta",
+     "status": "ok",
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 25,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "understand",
+    "workflow": "understand",
+    "status": "success",
+    "summary": "Node 'understand' completed",
+    "timestamp": "2026-12-05T20:34:29.248138Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-c1a6971b43734994",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 26,
+    "event_type": "WORKFLOW_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "finalize",
+    "workflow": "understand",
+    "status": "completed",
+    "summary": "Workflow finished with status COMPLETED",
+    "timestamp": "2026-12-05T20:34:29.269769Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "message": {
+   "id": "MSG001",
+   "sender": "Electricity Board",
+   "initials": "EB",
+   "content": "Your electricity bill of ₹2,450 is due on 15 December. Please pay before the due date.",
+   "timestamp_label": "10:42 AM",
+   "source": "Google Messages",
+   "category": "BILL_DUE",
+   "priority": "high",
+   "unread": false,
+   "avatar_color": "#6750A4"
+  },
+  "analysis": {
+   "message_id": "MSG001",
+   "category": "BILL_DUE",
+   "intent": "Payment reminder",
+   "priority": "high",
+   "needs_action": true,
+   "needs_action_reason": "Payment is requested before the due date.",
+   "summary": "Electricity Board: electricity bill of ₹2,450 is due on 15 December.",
+   "entities": [
+    {
+     "type": "amount",
+     "value": "₹2,450",
+     "evidence": "Your electricity bill of ₹2,450 is due on 15 December.",
+     "normalized": "2450",
+     "certainty": "explicit",
+     "note": null
+    },
+    {
+     "type": "date_phrase",
+     "value": "15 December",
+     "evidence": "Your electricity bill of ₹2,450 is due on 15 December.",
+     "normalized": "2025-12-15",
+     "certainty": "inferred",
+     "note": "The year is not stated; assumed 2025 (the next 15 December after the message date)."
+    }
+   ],
+   "urls": [],
+   "unknowns": [
+    "Year of the due date",
+    "Late fee or penalty",
+    "Payment method"
+   ],
+   "understanding": [
+    {
+     "label": "Main intent",
+     "value": "Payment reminder"
+    },
+    {
+     "label": "Amount",
+     "value": "₹2,450"
+    },
+    {
+     "label": "Due date",
+     "value": "15 December (year not stated)"
+    },
+    {
+     "label": "Required action",
+     "value": "Pay before the due date"
+    },
+    {
+     "label": "Urgency",
+     "value": "High"
+    }
+   ],
+   "details": [
+    "From: Electricity Board via Google Messages, received 10:42 AM.",
+    "Amount: ₹2,450 — from \"Your electricity bill of ₹2,450 is due on 15 December.\"",
+    "Due date: 15 December. The year is not stated; assumed 2025 (the next 15 December after the message date).",
+    "Not mentioned in the message: year of the due date; late fee or penalty; payment method."
+   ],
+   "caution": null,
+   "analyzed_by": "MessageUnderstandingAgent (deterministic rules)"
+  },
+  "explanation": {
+   "text": "உங்களுக்கு மின்சாரக் கட்டண நினைவூட்டல் வந்துள்ளது. கட்டணத் தொகை ₹2,450. இது டிசம்பர் 15 அன்று செலுத்த வேண்டியது. கடைசி தேதிக்கு முன் செலுத்துங்கள். ஆண்டு அல்லது தாமதக் கட்டணம் பற்றி செய்தியில் குறிப்பிடப்படவில்லை.",
+   "language": "ta",
+   "requested_language": "ta",
+   "translation_status": "ok",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": []
+  },
+  "actions": [
+   {
+    "action_type": "MORE_DETAILS",
+    "number": 1,
+    "label": "More Details",
+    "description": "See everything the message says, and what it doesn't.",
+    "enabled": true,
+    "disabled_reason": null,
+    "primary": false,
+    "requires_approval": false
+   },
+   {
+    "action_type": "REPLY",
+    "number": 2,
+    "label": "Reply to Message",
+    "description": "Draft a reply you can edit before sending.",
+    "enabled": true,
+    "disabled_reason": null,
+    "primary": false,
+    "requires_approval": true
+   },
+   {
+    "action_type": "SET_REMINDER",
+    "number": 3,
+    "label": "Set Reminder",
+    "description": "Prepare a reminder for you to confirm.",
+    "enabled": true,
+    "disabled_reason": null,
+    "primary": true,
+    "requires_approval": true
+   },
+   {
+    "action_type": "FORWARD",
+    "number": 4,
+    "label": "Forward Message",
+    "description": "Share this message with a family member.",
+    "enabled": true,
+    "disabled_reason": null,
+    "primary": false,
+    "requires_approval": true
+   },
+   {
+    "action_type": "ASK",
+    "number": 5,
+    "label": "Ask Something Else",
+    "description": "Ask any question about this message.",
+    "enabled": true,
+    "disabled_reason": null,
+    "primary": false,
+    "requires_approval": false
+   }
+  ],
+  "url_safety": [],
+  "guardrail_findings": []
+ },
+ "language": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-0afdb7179541447d",
+  "workflow": "language",
+  "status": "COMPLETED",
+  "language": "hi",
+  "next_screen": "understand",
+  "assistant": {
+   "text": "आपको बिजली बिल का रिमाइंडर मिला है। बिल की राशि ₹2,450 है और यह 15 दिसंबर को देय है। कृपया अंतिम तिथि से पहले भुगतान करें। संदेश में साल या किसी लेट फीस का ज़िक्र नहीं है।",
+   "language": "hi",
+   "requested_language": "hi",
+   "translation_status": "ok",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": [],
+   "intent": "language_change"
+  },
+  "approval": null,
+  "result": null,
+  "events": [
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "language",
+    "status": "started",
+    "summary": "Workflow 'language' started",
+    "timestamp": "2026-12-05T20:34:29.307146Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "language",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:29.330257Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "language",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:29.341941Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "language",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:29.354515Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "language",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:29.361647Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "language",
+    "workflow": "language",
+    "status": "started",
+    "summary": "Node 'language' started",
+    "timestamp": "2026-12-05T20:34:29.372128Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:29.381227Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:29.394821Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 3,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "AGENT_STARTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "Preparing explanation in Hindi",
+    "timestamp": "2026-12-05T20:34:29.410332Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "started",
+    "summary": "LanguageAgent requested translation",
+    "timestamp": "2026-12-05T20:34:29.415649Z",
+    "data": {
+     "tool": "translation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "translation success",
+    "timestamp": "2026-12-05T20:34:29.427082Z",
+    "data": {
+     "tool": "translation",
+     "duration_ms": 0,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:29.431412Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:29.445843Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 1,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "Explanation ready in Hindi (ok)",
+    "timestamp": "2026-12-05T20:34:29.453844Z",
+    "data": {
+     "requested": "hi",
+     "returned": "hi",
+     "status": "ok",
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "LANGUAGE_CHANGED",
+    "agent": "Orchestrator",
+    "node": null,
+    "workflow": "language",
+    "status": "success",
+    "summary": "Conversation language set to Hindi",
+    "timestamp": "2026-12-05T20:34:29.458841Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 16,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "language",
+    "workflow": "language",
+    "status": "success",
+    "summary": "Node 'language' completed",
+    "timestamp": "2026-12-05T20:34:29.464642Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-0afdb7179541447d",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 17,
+    "event_type": "WORKFLOW_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "finalize",
+    "workflow": "language",
+    "status": "completed",
+    "summary": "Workflow finished with status COMPLETED",
+    "timestamp": "2026-12-05T20:34:29.488542Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "message": {
+   "id": "MSG001",
+   "sender": "Electricity Board",
+   "initials": "EB",
+   "content": "Your electricity bill of ₹2,450 is due on 15 December. Please pay before the due date.",
+   "timestamp_label": "10:42 AM",
+   "source": "Google Messages",
+   "category": "BILL_DUE",
+   "priority": "high",
+   "unread": false,
+   "avatar_color": "#6750A4"
+  },
+  "analysis": {
+   "message_id": "MSG001",
+   "category": "BILL_DUE",
+   "intent": "Payment reminder",
+   "priority": "high",
+   "needs_action": true,
+   "needs_action_reason": "Payment is requested before the due date.",
+   "summary": "Electricity Board: electricity bill of ₹2,450 is due on 15 December.",
+   "entities": [
+    {
+     "type": "amount",
+     "value": "₹2,450",
+     "evidence": "Your electricity bill of ₹2,450 is due on 15 December.",
+     "normalized": "2450",
+     "certainty": "explicit",
+     "note": null
+    },
+    {
+     "type": "date_phrase",
+     "value": "15 December",
+     "evidence": "Your electricity bill of ₹2,450 is due on 15 December.",
+     "normalized": "2025-12-15",
+     "certainty": "inferred",
+     "note": "The year is not stated; assumed 2025 (the next 15 December after the message date)."
+    }
+   ],
+   "urls": [],
+   "unknowns": [
+    "Year of the due date",
+    "Late fee or penalty",
+    "Payment method"
+   ],
+   "understanding": [
+    {
+     "label": "Main intent",
+     "value": "Payment reminder"
+    },
+    {
+     "label": "Amount",
+     "value": "₹2,450"
+    },
+    {
+     "label": "Due date",
+     "value": "15 December (year not stated)"
+    },
+    {
+     "label": "Required action",
+     "value": "Pay before the due date"
+    },
+    {
+     "label": "Urgency",
+     "value": "High"
+    }
+   ],
+   "details": [
+    "From: Electricity Board via Google Messages, received 10:42 AM.",
+    "Amount: ₹2,450 — from \"Your electricity bill of ₹2,450 is due on 15 December.\"",
+    "Due date: 15 December. The year is not stated; assumed 2025 (the next 15 December after the message date).",
+    "Not mentioned in the message: year of the due date; late fee or penalty; payment method."
+   ],
+   "caution": null,
+   "analyzed_by": "MessageUnderstandingAgent (deterministic rules)"
+  },
+  "explanation": {
+   "text": "आपको बिजली बिल का रिमाइंडर मिला है। बिल की राशि ₹2,450 है और यह 15 दिसंबर को देय है। कृपया अंतिम तिथि से पहले भुगतान करें। संदेश में साल या किसी लेट फीस का ज़िक्र नहीं है।",
+   "language": "hi",
+   "requested_language": "hi",
+   "translation_status": "ok",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": []
+  }
+ },
+ "replyDraft": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-f343f5928b744c19",
+  "workflow": "reply_draft",
+  "status": "COMPLETED",
+  "language": "hi",
+  "next_screen": "reply",
+  "assistant": {
+   "text": "मैंने जवाब का ड्राफ्ट बना दिया है। आप इसे बदल सकते हैं, फिर Confirm & Send दबाएँ।",
+   "language": "hi",
+   "requested_language": "hi",
+   "translation_status": "ok",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": [],
+   "intent": "reply_draft"
+  },
+  "approval": null,
+  "result": null,
+  "events": [
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "Workflow 'reply_draft' started",
+    "timestamp": "2026-12-05T20:34:29.556679Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:29.569690Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:29.575899Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:29.588261Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:29.595473Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "reply_draft",
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "Node 'reply_draft' started",
+    "timestamp": "2026-12-05T20:34:29.606479Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:29.615952Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:29.629759Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 2,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "AGENT_STARTED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "Drafting a polite reply in Hindi",
+    "timestamp": "2026-12-05T20:34:29.638131Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "ReplyGenerationAgent requested reply_generation",
+    "timestamp": "2026-12-05T20:34:29.643890Z",
+    "data": {
+     "tool": "reply_generation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "reply_generation success",
+    "timestamp": "2026-12-05T20:34:29.661427Z",
+    "data": {
+     "tool": "reply_generation",
+     "duration_ms": 4,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:29.666261Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:29.678278Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 0,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "Reply draft ready (hi, polite, ok)",
+    "timestamp": "2026-12-05T20:34:29.687781Z",
+    "data": {
+     "language": "hi",
+     "tone": "polite",
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "started",
+    "summary": "LanguageAgent requested translation",
+    "timestamp": "2026-12-05T20:34:29.706353Z",
+    "data": {
+     "tool": "translation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 16,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "translation success",
+    "timestamp": "2026-12-05T20:34:29.719806Z",
+    "data": {
+     "tool": "translation",
+     "duration_ms": 0,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 17,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "reply_draft",
+    "workflow": "reply_draft",
+    "status": "success",
+    "summary": "Node 'reply_draft' completed",
+    "timestamp": "2026-12-05T20:34:29.725373Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-f343f5928b744c19",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 18,
+    "event_type": "WORKFLOW_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "finalize",
+    "workflow": "reply_draft",
+    "status": "completed",
+    "summary": "Workflow finished with status COMPLETED",
+    "timestamp": "2026-12-05T20:34:29.738757Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "reply_draft": {
+   "id": "draft-3e5a79db951249dd",
+   "thread_id": "thread-368ef4daa561417d",
+   "message_id": "MSG001",
+   "recipient": "Electricity Board",
+   "language": "hi",
+   "tone": "polite",
+   "text": "जानकारी के लिए धन्यवाद। अंतिम तिथि से पहले भुगतान कर दिया जाएगा।",
+   "version": 1,
+   "status": "draft",
+   "edit_explanation": null,
+   "provider": "mock",
+   "mock": true,
+   "translation_status": "ok",
+   "updated_at": "2026-12-05T20:34:29.692779Z"
+  }
+ },
+ "replyEdit": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-e6d7454cd7584ef7",
+  "workflow": "reply_edit",
+  "status": "COMPLETED",
+  "language": "hi",
+  "next_screen": "reply",
+  "assistant": {
+   "text": "I've updated the reply. Made the reply shorter.",
+   "language": "en",
+   "requested_language": "hi",
+   "translation_status": "not_available_in_mock",
+   "provider": "mock",
+   "model": null,
+   "mock": true,
+   "notes": [
+    "The mock provider has no Hindi text for this content, so English is shown. Set LLM_PROVIDER=gemini for generated translations."
+   ],
+   "intent": "reply_edit"
+  },
+  "approval": null,
+  "result": null,
+  "events": [
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "Workflow 'reply_edit' started",
+    "timestamp": "2026-12-05T20:34:29.772573Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:29.806100Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:29.810364Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:29.818827Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:29.828001Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "reply_edit",
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "Node 'reply_edit' started",
+    "timestamp": "2026-12-05T20:34:29.836528Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:29.846557Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:29.863100Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 6,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "AGENT_STARTED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "Applying reply edit: shorten",
+    "timestamp": "2026-12-05T20:34:29.871658Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "ReplyGenerationAgent requested reply_editing",
+    "timestamp": "2026-12-05T20:34:29.876880Z",
+    "data": {
+     "tool": "reply_editing",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "reply_editing success",
+    "timestamp": "2026-12-05T20:34:29.892622Z",
+    "data": {
+     "tool": "reply_editing",
+     "duration_ms": 0,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:29.896635Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:29.910084Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 0,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "AGENT_COMPLETED",
+    "agent": "ReplyGenerationAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "Reply edit 'shorten' applied",
+    "timestamp": "2026-12-05T20:34:29.915765Z",
+    "data": {
+     "operation": "shorten",
+     "language": "hi",
+     "tone": "short"
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "started",
+    "summary": "LanguageAgent requested translation",
+    "timestamp": "2026-12-05T20:34:29.929803Z",
+    "data": {
+     "tool": "translation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 16,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "LanguageAgent",
+    "node": null,
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "translation success",
+    "timestamp": "2026-12-05T20:34:29.942095Z",
+    "data": {
+     "tool": "translation",
+     "duration_ms": 2,
+     "provider": "mock",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 17,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "reply_edit",
+    "workflow": "reply_edit",
+    "status": "success",
+    "summary": "Node 'reply_edit' completed",
+    "timestamp": "2026-12-05T20:34:29.947564Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-e6d7454cd7584ef7",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 18,
+    "event_type": "WORKFLOW_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "finalize",
+    "workflow": "reply_edit",
+    "status": "completed",
+    "summary": "Workflow finished with status COMPLETED",
+    "timestamp": "2026-12-05T20:34:29.965111Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "reply_draft": {
+   "id": "draft-3e5a79db951249dd",
+   "thread_id": "thread-368ef4daa561417d",
+   "message_id": "MSG001",
+   "recipient": "Electricity Board",
+   "language": "hi",
+   "tone": "short",
+   "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+   "version": 2,
+   "status": "draft",
+   "edit_explanation": "Made the reply shorter.",
+   "provider": "mock",
+   "mock": true,
+   "translation_status": "ok",
+   "updated_at": "2026-12-05T20:34:29.924226Z"
+  },
+  "edit_understood": true
+ },
+ "replySend": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-bf2e7b81442048d4",
+  "workflow": "reply_send",
+  "status": "AWAITING_APPROVAL",
+  "language": "hi",
+  "next_screen": "reply",
+  "assistant": null,
+  "approval": {
+   "id": "approval-13718b4d33084dff",
+   "thread_id": "thread-368ef4daa561417d",
+   "execution_id": "exec-bf2e7b81442048d4",
+   "action_type": "REPLY",
+   "tool_name": "simulated_send",
+   "payload": {
+    "draft_id": "draft-3e5a79db951249dd",
+    "message_id": "MSG001",
+    "recipient": "Electricity Board",
+    "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+    "language": "hi"
+   },
+   "payload_hash": "155a9b7cf04f1a0a555acefe0614814e4e7c5971a0ef6a4c80f6cd62dd87e4bb",
+   "status": "PENDING",
+   "summary": "Send this reply to Electricity Board (simulated – stored locally, not delivered): \"ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।\"",
+   "simulated": true,
+   "created_at": "2026-12-05T20:34:30.154516Z",
+   "expires_at": "2026-12-05T20:44:30.154516Z",
+   "decided_at": null,
+   "decision_reason": null
+  },
+  "result": null,
+  "events": [
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Workflow 'reply_send' started",
+    "timestamp": "2026-12-05T20:34:30.021292Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:30.046843Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:30.052934Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:30.060739Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:30.069298Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "propose",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'propose' started",
+    "timestamp": "2026-12-05T20:34:30.078013Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:30.088015Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:30.102616Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 4,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:30.110617Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:30.124950Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 1,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "propose",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'propose' completed",
+    "timestamp": "2026-12-05T20:34:30.136179Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "request_approval",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'request_approval' started",
+    "timestamp": "2026-12-05T20:34:30.144502Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "APPROVAL_REQUESTED",
+    "agent": "Orchestrator",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "pending",
+    "summary": "Approval requested: Send this reply to Electricity Board (simulated – stored locally, not delivered): \"ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।\"",
+    "timestamp": "2026-12-05T20:34:30.159513Z",
+    "data": {
+     "approval_id": "approval-13718b4d33084dff",
+     "tool": "simulated_send"
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "request_approval",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'request_approval' completed",
+    "timestamp": "2026-12-05T20:34:30.176041Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "WORKFLOW_PAUSED",
+    "agent": "Orchestrator",
+    "node": "await_approval",
+    "workflow": "reply_send",
+    "status": "paused",
+    "summary": "Waiting for the user's approval",
+    "timestamp": "2026-12-05T20:34:30.231909Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "reply_draft": {
+   "id": "draft-3e5a79db951249dd",
+   "thread_id": "thread-368ef4daa561417d",
+   "message_id": "MSG001",
+   "recipient": "Electricity Board",
+   "language": "hi",
+   "tone": "short",
+   "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+   "version": 2,
+   "status": "pending_approval",
+   "edit_explanation": "Made the reply shorter.",
+   "provider": "mock",
+   "mock": true,
+   "translation_status": "ok",
+   "updated_at": "2026-12-05T20:34:30.131172Z"
+  }
+ },
+ "decision": {
+  "thread_id": "thread-368ef4daa561417d",
+  "execution_id": "exec-bf2e7b81442048d4",
+  "workflow": "reply_send",
+  "status": "COMPLETED",
+  "language": "hi",
+  "next_screen": "reply",
+  "assistant": {
+   "text": "Reply stored in the simulated outbox for Electricity Board. It was not actually delivered.",
+   "language": "en",
+   "requested_language": "en",
+   "translation_status": "ok",
+   "provider": "deterministic",
+   "model": null,
+   "mock": false,
+   "notes": [],
+   "intent": "execute"
+  },
+  "approval": {
+   "id": "approval-13718b4d33084dff",
+   "thread_id": "thread-368ef4daa561417d",
+   "execution_id": "exec-bf2e7b81442048d4",
+   "action_type": "REPLY",
+   "tool_name": "simulated_send",
+   "payload": {
+    "draft_id": "draft-3e5a79db951249dd",
+    "message_id": "MSG001",
+    "recipient": "Electricity Board",
+    "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+    "language": "hi"
+   },
+   "payload_hash": "155a9b7cf04f1a0a555acefe0614814e4e7c5971a0ef6a4c80f6cd62dd87e4bb",
+   "status": "CONSUMED",
+   "summary": "Send this reply to Electricity Board (simulated – stored locally, not delivered): \"ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।\"",
+   "simulated": true,
+   "created_at": "2026-12-05T20:34:30.154516Z",
+   "expires_at": "2026-12-05T20:44:30.154516Z",
+   "decided_at": "2026-12-05T20:34:30.257920Z",
+   "decision_reason": "Approved by user"
+  },
+  "result": {
+   "tool_name": "simulated_send",
+   "status": "success",
+   "simulated": true,
+   "summary": "Reply stored in the simulated outbox for Electricity Board. It was not actually delivered.",
+   "data": {
+    "sent_id": "sent-434c9c479d734879",
+    "recipient": "Electricity Board",
+    "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+    "status": "sent_simulated",
+    "simulated": true,
+    "created_at": "2026-12-05T20:34:30.324570+00:00",
+    "note": "Simulated: the reply was stored in the local outbox. No real message was delivered."
+   }
+  },
+  "events": [
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 1,
+    "event_type": "WORKFLOW_STARTED",
+    "agent": "Orchestrator",
+    "node": "start",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Workflow 'reply_send' started",
+    "timestamp": "2026-12-05T20:34:30.021292Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 2,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'guard_input' started",
+    "timestamp": "2026-12-05T20:34:30.046843Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 3,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "guard_input",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'guard_input' completed",
+    "timestamp": "2026-12-05T20:34:30.052934Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 4,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'load_context' started",
+    "timestamp": "2026-12-05T20:34:30.060739Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 5,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "load_context",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'load_context' completed",
+    "timestamp": "2026-12-05T20:34:30.069298Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 6,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "propose",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'propose' started",
+    "timestamp": "2026-12-05T20:34:30.078013Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 7,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "MessageUnderstandingAgent requested message_lookup",
+    "timestamp": "2026-12-05T20:34:30.088015Z",
+    "data": {
+     "tool": "message_lookup",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 8,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "MessageUnderstandingAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "message_lookup success",
+    "timestamp": "2026-12-05T20:34:30.102616Z",
+    "data": {
+     "tool": "message_lookup",
+     "duration_ms": 4,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 9,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "GuardrailsAgent requested safety_validation",
+    "timestamp": "2026-12-05T20:34:30.110617Z",
+    "data": {
+     "tool": "safety_validation",
+     "permission": "READ_ONLY",
+     "requires_approval": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 10,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "GuardrailsAgent",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "safety_validation success",
+    "timestamp": "2026-12-05T20:34:30.124950Z",
+    "data": {
+     "tool": "safety_validation",
+     "duration_ms": 1,
+     "provider": "internal",
+     "mock": false
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 11,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "propose",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'propose' completed",
+    "timestamp": "2026-12-05T20:34:30.136179Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 12,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "request_approval",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'request_approval' started",
+    "timestamp": "2026-12-05T20:34:30.144502Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 13,
+    "event_type": "APPROVAL_REQUESTED",
+    "agent": "Orchestrator",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "pending",
+    "summary": "Approval requested: Send this reply to Electricity Board (simulated – stored locally, not delivered): \"ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।\"",
+    "timestamp": "2026-12-05T20:34:30.159513Z",
+    "data": {
+     "approval_id": "approval-13718b4d33084dff",
+     "tool": "simulated_send"
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 14,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "request_approval",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'request_approval' completed",
+    "timestamp": "2026-12-05T20:34:30.176041Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 15,
+    "event_type": "WORKFLOW_PAUSED",
+    "agent": "Orchestrator",
+    "node": "await_approval",
+    "workflow": "reply_send",
+    "status": "paused",
+    "summary": "Waiting for the user's approval",
+    "timestamp": "2026-12-05T20:34:30.231909Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 16,
+    "event_type": "APPROVAL_ACCEPTED",
+    "agent": "Orchestrator",
+    "node": "decision",
+    "workflow": "reply_send",
+    "status": "approved",
+    "summary": "User approved: Send this reply to Electricity Board (simulated – stored locally, not delivered): \"ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।\"",
+    "timestamp": "2026-12-05T20:34:30.273945Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 17,
+    "event_type": "NODE_STARTED",
+    "agent": "Orchestrator",
+    "node": "execute_approved",
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "Node 'execute_approved' started",
+    "timestamp": "2026-12-05T20:34:30.303806Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 18,
+    "event_type": "TOOL_REQUESTED",
+    "agent": "ApprovalExecutor",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "started",
+    "summary": "ApprovalExecutor requested simulated_send",
+    "timestamp": "2026-12-05T20:34:30.309469Z",
+    "data": {
+     "tool": "simulated_send",
+     "permission": "EXTERNAL_SIDE_EFFECT",
+     "requires_approval": true
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 19,
+    "event_type": "TOOL_COMPLETED",
+    "agent": "ApprovalExecutor",
+    "node": null,
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "simulated_send success",
+    "timestamp": "2026-12-05T20:34:30.340576Z",
+    "data": {
+     "tool": "simulated_send",
+     "duration_ms": 18,
+     "provider": "local-outbox",
+     "mock": true
+    }
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 20,
+    "event_type": "NODE_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "execute_approved",
+    "workflow": "reply_send",
+    "status": "success",
+    "summary": "Node 'execute_approved' completed",
+    "timestamp": "2026-12-05T20:34:30.349302Z",
+    "data": null
+   },
+   {
+    "execution_id": "exec-bf2e7b81442048d4",
+    "thread_id": "thread-368ef4daa561417d",
+    "sequence": 21,
+    "event_type": "WORKFLOW_COMPLETED",
+    "agent": "Orchestrator",
+    "node": "finalize",
+    "workflow": "reply_send",
+    "status": "completed",
+    "summary": "Workflow finished with status COMPLETED",
+    "timestamp": "2026-12-05T20:34:30.367763Z",
+    "data": null
+   }
+  ],
+  "providers": {
+   "llm": {
+    "name": "mock",
+    "mock": true,
+    "model": null
+   },
+   "url_reputation": {
+    "name": "mock-url-reputation",
+    "mock": true
+   },
+   "checkpointer": "sqlite",
+   "delivery": {
+    "name": "local-outbox",
+    "mock": true
+   }
+  },
+  "reply_draft": {
+   "id": "draft-3e5a79db951249dd",
+   "thread_id": "thread-368ef4daa561417d",
+   "message_id": "MSG001",
+   "recipient": "Electricity Board",
+   "language": "hi",
+   "tone": "short",
+   "text": "ठीक है। अंतिम तिथि से पहले भुगतान हो जाएगा।",
+   "version": 2,
+   "status": "sent_simulated",
+   "edit_explanation": "Made the reply shorter.",
+   "provider": "mock",
+   "mock": true,
+   "translation_status": "ok",
+   "updated_at": "2026-12-05T20:34:30.328572Z"
+  }
+ }
+}
